@@ -23,12 +23,12 @@ public class DatosIniciales implements CommandLineRunner {
             return;
         }
         String[] nombres = {
-            "Grooming",
+            "Grooming Veterinario",
             "Revisión general",
             "Vacunación",
-            "Cirugías",
+            "Cirugías Veterinarias",
             "Emergencias",
-            "Odontología veterinaria"
+            "Odontología Veterinaria"
         };
         for (String nombre : nombres) {
             Servicio servicio = new Servicio();
