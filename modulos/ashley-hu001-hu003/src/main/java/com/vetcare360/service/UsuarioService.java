@@ -26,7 +26,7 @@ public class UsuarioService implements UserDetailsService {
   return repo.findByCorreo(correo).map(Usuario::getNombre).orElse(correo);
  }
  @Transactional public void cambiarRol(Long id,String rol,String correoActual){
-  if(!rol.equals("ADMIN")&&!rol.equals("CLIENTE"))throw new IllegalArgumentException("Rol no válido.");
+  if(!java.util.Set.of("ADMIN","CLIENTE","RECEPCIONISTA","VETERINARIO").contains(rol))throw new IllegalArgumentException("Rol no válido.");
   Usuario u=repo.findById(id).orElseThrow(()->new IllegalArgumentException("Usuario no encontrado."));
   if(u.getCorreo().equals(correoActual))throw new IllegalArgumentException("No puedes cambiar tu propio rol.");
   u.setRol(rol);repo.save(u);

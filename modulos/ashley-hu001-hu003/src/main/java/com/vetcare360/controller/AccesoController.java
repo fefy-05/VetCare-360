@@ -67,6 +67,7 @@ public class AccesoController {
         m.addAttribute("correo", a.getName());
         m.addAttribute("nombre", primerNombre);
         m.addAttribute("saludo", saludo);
+        m.addAttribute("saludoClave", hora < 12 ? "home.morning" : hora < 19 ? "home.afternoon" : "home.evening");
         return "inicio/inicio";
     }
 
