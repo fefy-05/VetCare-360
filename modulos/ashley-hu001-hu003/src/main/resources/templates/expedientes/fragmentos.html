@@ -1,238 +1,298 @@
-
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
 <!-- ===================== LISTADO DE EXPEDIENTES ===================== -->
-<main th:fragment="listado"
-      class="bg-body-tertiary min-vh-100"
-      style="margin-left: 260px; padding-top: 56px;">
-
+<main th:fragment="listado" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
     <div class="p-4">
 
-        <h1 class="h2 fw-semibold text-success-emphasis mb-4">
-            Expedientes Médicos
-        </h1>
-
-        <!-- Búsqueda -->
-        <form th:action="@{/expedientes/buscar}"
-              method="get"
-              class="row g-2 mb-4">
-
-            <div class="col-auto">
-                <input type="number"
-                       name="mascotaId"
-                       class="form-control"
-                       placeholder="ID de la mascota"
-                       th:value="${mascotaId}"
-                       required>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-semibold text-success-emphasis mb-1" th:text="#{clin.exp.titulo}">Expedientes médicos</h1>
+                <p class="text-secondary mb-0" th:text="#{clin.exp.subtitulo}"></p>
             </div>
+            <a sec:authorize="hasRole('VETERINARIO')" th:href="@{/expedientes/nuevo}" class="btn btn-success fw-semibold" th:text="#{clin.exp.nuevo}">+ Nuevo expediente</a>
+        </div>
 
-            <div class="col-auto">
-                <button type="submit" class="btn btn-success">
-                    Buscar expediente
-                </button>
+        <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+        <div th:if="${error}" class="alert alert-warning" th:text="${error}"></div>
+
+        <!-- Búsqueda (JPQL) -->
+        <form th:action="@{/expedientes}" method="get" class="row g-2 mb-4">
+            <div class="col-md-5">
+                <input type="text" name="texto" class="form-control" th:value="${texto}" th:placeholder="#{clin.exp.textoFiltro}">
             </div>
-
             <div class="col-auto">
-                <a th:href="@{/expedientes}"
-                   class="btn btn-light border">
-                    Ver todos
-                </a>
+                <button type="submit" class="btn btn-success" th:text="#{clin.comun.filtrar}">Filtrar</button>
+            </div>
+            <div class="col-auto">
+                <a th:href="@{/expedientes}" class="btn btn-light border" th:text="#{clin.comun.limpiar}">Limpiar</a>
             </div>
         </form>
 
-        <!-- Mensaje si no hay expedientes -->
-        <div th:if="${#lists.isEmpty(expedientes)}"
-             class="alert alert-info">
-            No hay expedientes médicos registrados.
-        </div>
-
-        <!-- Tabla -->
-        <div class="card border rounded-4 shadow-sm overflow-hidden"
-             th:if="${!#lists.isEmpty(expedientes)}">
-
+        <div class="card border rounded-4 shadow-sm overflow-hidden">
+            <div class="d-flex justify-content-end border-bottom p-3">
+                <span class="badge bg-success-subtle text-success-emphasis rounded-pill"
+                      th:text="#{clin.comun.resultados(${#lists.size(expedientes)})}">0</span>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-
                     <thead class="table-light">
-                    <tr>
-                        <th>ID</th>
-                        <th>Mascota</th>
-                        <th>Fecha de creación</th>
-                        <th>Acción</th>
+                    <tr class="text-uppercase text-secondary" style="font-size: .7rem;">
+                        <th class="ps-3" th:text="#{clin.comun.mascota}">Mascota</th>
+                        <th th:text="#{clin.comun.propietario}">Propietario</th>
+                        <th th:text="#{clin.exp.alergias}">Alergias</th>
+                        <th th:text="#{clin.exp.creado}">Creado</th>
+                        <th class="text-center" th:text="#{clin.comun.acciones}">Acciones</th>
                     </tr>
                     </thead>
-
-                    <tbody>
-                    <tr th:each="expediente : ${expedientes}">
-
-                        <td th:text="${expediente.id}"></td>
-
-                        <td th:text="${expediente.mascota.nombre}"></td>
-
-                        <td th:text="${#temporals.format(expediente.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></td>
-
-                        <td>
-                            <a th:href="@{/expedientes/{id}(id=${expediente.id})}"
-                               class="btn btn-sm btn-outline-info">
-                                Ver expediente
-                            </a>
+                    <tbody class="small">
+                    <tr th:each="e : ${expedientes}">
+                        <td class="ps-3">
+                            <div class="fw-semibold" th:text="${e.mascota.nombre}"></div>
+                            <small class="text-secondary" th:text="${e.mascota.especie}"></small>
                         </td>
-
+                        <td>
+                            <div th:text="${e.mascota.propietario.nombre + ' ' + e.mascota.propietario.apellidos}"></div>
+                            <small class="text-secondary" th:text="${e.mascota.propietario.identificacion}"></small>
+                        </td>
+                        <td>
+                            <span th:if="${e.alergias != null}" class="badge bg-danger-subtle text-danger-emphasis text-wrap text-start" th:text="${e.alergias}"></span>
+                            <span th:if="${e.alergias == null}" class="text-secondary" th:text="#{clin.comun.sinDato}"></span>
+                        </td>
+                        <td class="text-nowrap" th:text="${#temporals.format(e.fechaCreacion, 'dd/MM/yyyy')}"></td>
+                        <td class="text-center">
+                            <a th:href="@{/expedientes/{id}(id=${e.id})}" class="btn btn-sm btn-outline-info" th:text="#{clin.exp.ver}">Ver expediente</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(expedientes)}">
+                        <td colspan="5" class="text-center text-secondary py-5" th:text="#{clin.exp.vacio}"></td>
                     </tr>
                     </tbody>
-
                 </table>
             </div>
         </div>
-
     </div>
 </main>
 
+<!-- ===================== DETALLE / HISTORIAL CLÍNICO ===================== -->
+<main th:fragment="detalle" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
+    <div class="p-4" th:with="m=${expediente.mascota}, p=${expediente.mascota.propietario}">
 
-<!-- ===================== DETALLE DEL EXPEDIENTE ===================== -->
-<main th:fragment="detalle"
-      class="bg-body-tertiary min-vh-100"
-      style="margin-left: 260px; padding-top: 56px;">
-
-    <div class="p-4">
-
-        <!-- Encabezado -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-
-            <h1 class="h2 fw-semibold text-success-emphasis">
-                Expediente Médico
-            </h1>
-
-            <a th:href="@{/expedientes}"
-               class="btn btn-light border">
-                Volver al listado
-            </a>
-
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <small class="text-uppercase text-secondary" th:text="#{clin.exp.titulo}">Expedientes médicos</small>
+                <h1 class="h2 fw-semibold text-success-emphasis mb-0" th:text="${m.nombre}">Mascota</h1>
+            </div>
+            <div class="d-flex gap-2">
+                <a sec:authorize="hasRole('VETERINARIO')" th:href="@{/consultas/nueva}" class="btn btn-success fw-semibold" th:text="#{clin.consultas.nueva}">+ Nueva consulta</a>
+                <a sec:authorize="hasRole('VETERINARIO')" th:href="@{/vacunas/nueva(mascotaId=${m.id})}" class="btn btn-outline-success fw-semibold" th:text="#{clin.exp.agregarVacuna}">+ Registrar vacuna</a>
+                <a sec:authorize="hasRole('VETERINARIO')" th:href="@{/expedientes/editar/{id}(id=${expediente.id})}" class="btn btn-outline-primary" th:text="#{clin.comun.editar}">Editar</a>
+                <a th:href="@{/expedientes}" class="btn btn-light border" th:text="#{clin.comun.volver}">Volver</a>
+            </div>
         </div>
 
-        <!-- Información del expediente -->
+        <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <!-- Resumen -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border rounded-4 shadow-sm h-100 p-3">
+                    <small class="text-secondary" th:text="#{clin.exp.totalConsultas}">Consultas</small>
+                    <span class="fs-3 fw-semibold" th:text="${#lists.size(consultas)}">0</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border rounded-4 shadow-sm h-100 p-3">
+                    <small class="text-secondary" th:text="#{clin.exp.totalVacunas}">Vacunas</small>
+                    <span class="fs-3 fw-semibold" th:text="${#lists.size(vacunas)}">0</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border rounded-4 shadow-sm h-100 p-3"
+                     th:classappend="${vacunasPendientes > 0} ? 'border-warning' : ''">
+                    <small class="text-secondary" th:text="#{clin.exp.pendientes}">Vacunas pendientes</small>
+                    <span class="fs-3 fw-semibold" th:classappend="${vacunasPendientes > 0} ? 'text-warning-emphasis' : ''" th:text="${vacunasPendientes}">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Datos de la mascota y propietario -->
+            <div class="col-lg-5">
+                <div class="card border rounded-4 shadow-sm h-100">
+                    <div class="card-header bg-white"><h2 class="h6 fw-semibold mb-0" th:text="#{clin.exp.datosMascota}">Datos de la mascota</h2></div>
+                    <div class="card-body small">
+                        <dl class="row mb-0">
+                            <dt class="col-5" th:text="#{clin.exp.especie}">Especie / raza</dt>
+                            <dd class="col-7" th:text="${m.especie + (m.raza != null and !#strings.isEmpty(m.raza) ? ' / ' + m.raza : '')}"></dd>
+                            <dt class="col-5" th:text="#{clin.exp.sexo}">Sexo</dt>
+                            <dd class="col-7" th:text="${m.sexo}"></dd>
+                            <dt class="col-5" th:text="#{clin.exp.nacimiento}">Nacimiento</dt>
+                            <dd class="col-7" th:text="${m.fechaNacimiento != null ? #temporals.format(m.fechaNacimiento, 'dd/MM/yyyy') : #messages.msg('clin.comun.sinDato')}"></dd>
+                            <dt class="col-5" th:text="#{clin.comun.propietario}">Propietario</dt>
+                            <dd class="col-7" th:text="${p.nombre + ' ' + p.apellidos}"></dd>
+                            <dt class="col-5" th:text="#{clin.exp.contacto}">Contacto</dt>
+                            <dd class="col-7"><span th:text="${p.telefono}"></span><br><span th:text="${p.correo}"></span></dd>
+                            <dt class="col-5" th:text="#{clin.exp.creado}">Creado</dt>
+                            <dd class="col-7" th:text="${#temporals.format(expediente.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></dd>
+                            <th:block th:if="${expediente.fechaActualizacion != null}">
+                                <dt class="col-5" th:text="#{clin.exp.actualizado}">Última actualización</dt>
+                                <dd class="col-7" th:text="${#temporals.format(expediente.fechaActualizacion, 'dd/MM/yyyy HH:mm')}"></dd>
+                            </th:block>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alergias y antecedentes -->
+            <div class="col-lg-7">
+                <div class="card border rounded-4 shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h6 fw-semibold" th:text="#{clin.exp.alergias}">Alergias y alertas</h2>
+                        <div th:if="${expediente.alergias != null}" class="alert alert-danger py-2 small" th:text="${expediente.alergias}"></div>
+                        <p th:if="${expediente.alergias == null}" class="text-secondary small" th:text="#{clin.exp.sinAlergias}"></p>
+
+                        <h2 class="h6 fw-semibold mt-3" th:text="#{clin.exp.antecedentes}">Antecedentes</h2>
+                        <p class="small mb-0" style="white-space: pre-line;"
+                           th:text="${expediente.historialClinico != null ? expediente.historialClinico : #messages.msg('clin.exp.sinAntecedentes')}"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Línea de tiempo del historial clínico -->
         <div class="card border rounded-4 shadow-sm mb-4">
-
-            <div class="card-header bg-white">
-                <h2 class="h5 fw-semibold mb-0">
-                    Información del expediente
-                </h2>
-            </div>
-
-            <div class="card-body">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            ID del expediente
-                        </label>
-
-                        <p class="form-control-plaintext"
-                           th:text="${expediente.id}">
-                        </p>
+            <div class="card-header bg-white"><h2 class="h6 fw-semibold mb-0" th:text="#{clin.exp.historial}">Historial clínico</h2></div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex gap-3" th:each="ev : ${historial}">
+                    <span class="text-nowrap text-secondary" style="min-width: 90px;" th:text="${#temporals.format(ev.fecha(), 'dd/MM/yyyy')}"></span>
+                    <span class="badge rounded-pill align-self-start"
+                          th:classappend="${ev.tipo() == 'CONSULTA'} ? 'bg-primary-subtle text-primary-emphasis' : 'bg-success-subtle text-success-emphasis'"
+                          th:text="${#messages.msg('clin.exp.tipo.' + ev.tipo())}">Tipo</span>
+                    <div>
+                        <div class="fw-semibold" th:text="${ev.titulo()}"></div>
+                        <div class="text-secondary" th:if="${ev.detalle() != null}" th:text="${ev.detalle()}"></div>
+                        <small class="text-secondary" th:if="${ev.veterinario() != null}" th:text="${#messages.msg('clin.comun.veterinario') + ': ' + ev.veterinario()}"></small>
                     </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            Fecha de creación
-                        </label>
-
-                        <p class="form-control-plaintext"
-                           th:text="${#temporals.format(expediente.fechaCreacion, 'dd/MM/yyyy HH:mm')}">
-                        </p>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            Mascota
-                        </label>
-
-                        <p class="form-control-plaintext"
-                           th:text="${expediente.mascota.nombre}">
-                        </p>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            ID de la mascota
-                        </label>
-
-                        <p class="form-control-plaintext"
-                           th:text="${expediente.mascota.id}">
-                        </p>
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">
-                            Historial clínico
-                        </label>
-
-                        <p class="form-control-plaintext"
-                           th:text="${expediente.historialClinico != null and !#strings.isEmpty(expediente.historialClinico) ? expediente.historialClinico : 'Sin historial clínico registrado.'}">
-                        </p>
-                    </div>
-
-                </div>
-
-            </div>
+                </li>
+                <li class="list-group-item text-secondary text-center py-4" th:if="${#lists.isEmpty(historial)}" th:text="#{clin.exp.historialVacio}"></li>
+            </ul>
         </div>
 
-        <!-- Consultas médicas -->
+        <!-- Consultas -->
+        <div class="card border rounded-4 shadow-sm mb-4">
+            <div class="card-header bg-white"><h2 class="h6 fw-semibold mb-0" th:text="#{clin.consultas.titulo}">Consultas médicas</h2></div>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(consultas)}">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" th:text="#{clin.comun.fecha}">Fecha</th>
+                        <th th:text="#{clin.exp.motivoCita}">Motivo</th>
+                        <th th:text="#{clin.consultas.diagnostico}">Diagnóstico</th>
+                        <th th:text="#{clin.consultas.tratamiento}">Tratamiento</th>
+                        <th th:text="#{clin.comun.observaciones}">Observaciones</th>
+                        <th th:text="#{clin.comun.veterinario}">Veterinario</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${consultas}">
+                        <td class="ps-3 text-nowrap" th:text="${#temporals.format(c.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td th:text="${c.cita.motivo}"></td>
+                        <td th:text="${c.diagnostico}"></td>
+                        <td th:text="${c.tratamiento != null ? c.tratamiento : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td th:text="${c.observaciones != null ? c.observaciones : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td th:text="${c.veterinario != null ? c.veterinario : #messages.msg('clin.comun.sinDato')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body text-secondary small" th:if="${#lists.isEmpty(consultas)}" th:text="#{clin.exp.consultasVacio}"></div>
+        </div>
+
+        <!-- Vacunas -->
         <div class="card border rounded-4 shadow-sm">
-
-            <div class="card-header bg-white">
-                <h2 class="h5 fw-semibold mb-0">
-                    Consultas médicas
-                </h2>
+            <div class="card-header bg-white"><h2 class="h6 fw-semibold mb-0" th:text="#{clin.vac.titulo}">Vacunas</h2></div>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(vacunas)}">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" th:text="#{clin.vac.nombre}">Vacuna</th>
+                        <th th:text="#{clin.vac.aplicacion}">Aplicación</th>
+                        <th th:text="#{clin.vac.proxima}">Próxima dosis</th>
+                        <th th:text="#{clin.vac.lote}">Lote</th>
+                        <th th:text="#{clin.vac.estado}">Estado</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="v : ${vacunas}">
+                        <td class="ps-3 fw-semibold" th:text="${v.nombre}"></td>
+                        <td th:text="${#temporals.format(v.fechaAplicacion, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${v.proximaDosis != null ? #temporals.format(v.proximaDosis, 'dd/MM/yyyy') : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td th:text="${v.lote != null ? v.lote : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td><span th:replace="~{vacunas/fragmentos :: estado(${v.estado})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
+            <div class="card-body text-secondary small" th:if="${#lists.isEmpty(vacunas)}" th:text="#{clin.exp.vacunasVacio}"></div>
+        </div>
+    </div>
+</main>
 
-            <div class="card-body">
+<!-- ===================== FORMULARIO DE EXPEDIENTE ===================== -->
+<main th:fragment="formulario" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
+    <div class="p-4" style="max-width: 900px;">
 
-                <!-- Sin consultas -->
-                <div th:if="${#lists.isEmpty(consultas)}"
-                     class="alert alert-info mb-0">
-                    No hay consultas médicas registradas para esta mascota.
-                </div>
+        <h1 class="h2 fw-semibold text-success-emphasis mb-4"
+            th:text="${idExpediente != null} ? #{clin.exp.editar} : #{clin.exp.crear}">Crear expediente médico</h1>
 
-                <!-- Tabla de consultas -->
-                <div class="table-responsive"
-                     th:if="${!#lists.isEmpty(consultas)}">
+        <div th:if="${error}" class="alert alert-warning" th:text="${error}"></div>
 
-                    <table class="table table-hover align-middle mb-0">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <form th:action="${idExpediente != null} ? @{/expedientes/actualizar/{id}(id=${idExpediente})} : @{/expedientes/guardar}"
+                      th:object="${expedienteForm}" method="post">
 
-                        <thead class="table-light">
-                        <tr>
-                            <th>ID</th>
-                            <th>Fecha de registro</th>
-                            <th>Diagnóstico</th>
-                            <th>Observaciones</th>
-                        </tr>
-                        </thead>
+                    <div class="mb-3" th:if="${idExpediente == null}">
+                        <label class="form-label fw-semibold" for="mascotaId"><span th:text="#{clin.comun.mascota}">Mascota</span> *</label>
+                        <select id="mascotaId" class="form-select" th:field="*{mascotaId}">
+                            <option value="" th:text="#{clin.comun.seleccione}">Seleccione</option>
+                            <option th:each="m : ${mascotas}" th:value="${m.id}"
+                                    th:text="${m.nombre + ' (' + m.propietario.nombre + ' ' + m.propietario.apellidos + ')'}"></option>
+                        </select>
+                        <small class="text-danger" th:errors="*{mascotaId}"></small>
+                        <div class="form-text" th:if="${#lists.isEmpty(mascotas)}" th:text="#{clin.exp.sinMascotas}"></div>
+                    </div>
 
-                        <tbody>
-                        <tr th:each="consulta : ${consultas}">
+                    <div class="mb-3" th:if="${idExpediente != null}">
+                        <input type="hidden" th:field="*{mascotaId}">
+                        <label class="form-label fw-semibold" th:text="#{clin.comun.mascota}">Mascota</label>
+                        <p class="form-control-plaintext"
+                           th:text="${expediente.mascota.nombre + ' (' + expediente.mascota.propietario.nombre + ' ' + expediente.mascota.propietario.apellidos + ')'}"></p>
+                    </div>
 
-                            <td th:text="${consulta.id}"></td>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="alergias" th:text="#{clin.exp.alergias}">Alergias</label>
+                        <textarea id="alergias" class="form-control" rows="2" maxlength="500" th:field="*{alergias}"></textarea>
+                        <small class="text-danger" th:errors="*{alergias}"></small>
+                    </div>
 
-                            <td th:text="${consulta.fechaRegistro != null ? #temporals.format(consulta.fechaRegistro, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}"></td>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="historialClinico" th:text="#{clin.exp.antecedentes}">Antecedentes</label>
+                        <textarea id="historialClinico" class="form-control" rows="6" maxlength="2000" th:field="*{historialClinico}"></textarea>
+                        <small class="text-danger" th:errors="*{historialClinico}"></small>
+                    </div>
 
-                            <td th:text="${consulta.diagnostico != null ? consulta.diagnostico : 'Sin diagnóstico'}"></td>
-
-                            <td th:text="${consulta.observaciones != null ? consulta.observaciones : 'Sin observaciones'}"></td>
-
-                        </tr>
-                        </tbody>
-
-                    </table>
-
-                </div>
-
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success fw-semibold" th:text="#{clin.comun.guardar}">Guardar</button>
+                        <a th:href="${idExpediente != null} ? @{/expedientes/{id}(id=${idExpediente})} : @{/expedientes}"
+                           class="btn btn-light border" th:text="#{clin.comun.cancelar}">Cancelar</a>
+                    </div>
+                </form>
             </div>
         </div>
-
     </div>
 </main>
 

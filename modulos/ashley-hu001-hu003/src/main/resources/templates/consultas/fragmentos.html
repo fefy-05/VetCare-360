@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ===================== LISTADO DE CONSULTAS ===================== -->
+<main th:fragment="listado" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
+    <div class="p-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-semibold text-success-emphasis mb-1" th:text="#{clin.consultas.titulo}">Consultas médicas</h1>
+                <p class="text-secondary mb-0" th:text="#{clin.consultas.subtitulo}"></p>
+            </div>
+            <a th:href="@{/consultas/nueva}" class="btn btn-success fw-semibold" th:text="#{clin.consultas.nueva}">+ Nueva consulta</a>
+        </div>
+
+        <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <!-- Filtros (JPQL) -->
+        <form th:action="@{/consultas}" method="get" class="card border rounded-4 shadow-sm p-3 mb-4">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" th:text="#{clin.comun.mascota}">Mascota</label>
+                    <select name="mascotaId" class="form-select">
+                        <option value="" th:text="#{clin.comun.todas}">Todas</option>
+                        <option th:each="m : ${mascotas}" th:value="${m.id}"
+                                th:selected="${m.id == mascotaId}"
+                                th:text="${m.nombre + ' (' + m.propietario.nombre + ' ' + m.propietario.apellidos + ')'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold" th:text="#{clin.comun.desde}">Desde</label>
+                    <input type="date" name="desde" class="form-control" th:value="${desde}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold" th:text="#{clin.comun.hasta}">Hasta</label>
+                    <input type="date" name="hasta" class="form-control" th:value="${hasta}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" th:text="#{clin.consultas.textoFiltro}">Texto</label>
+                    <input type="text" name="texto" class="form-control" th:value="${texto}" th:placeholder="#{clin.comun.buscar}">
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-success flex-fill" th:text="#{clin.comun.filtrar}">Filtrar</button>
+                    <a th:href="@{/consultas}" class="btn btn-light border" th:text="#{clin.comun.limpiar}">Limpiar</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="card border rounded-4 shadow-sm overflow-hidden">
+            <div class="d-flex justify-content-end border-bottom p-3">
+                <span class="badge bg-success-subtle text-success-emphasis rounded-pill"
+                      th:text="#{clin.comun.resultados(${#lists.size(consultas)})}">0</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr class="text-uppercase text-secondary" style="font-size: .7rem;">
+                        <th class="ps-3" th:text="#{clin.comun.fecha}">Fecha</th>
+                        <th th:text="#{clin.comun.mascota}">Mascota</th>
+                        <th th:text="#{clin.consultas.diagnostico}">Diagnóstico</th>
+                        <th th:text="#{clin.consultas.tratamiento}">Tratamiento</th>
+                        <th th:text="#{clin.comun.veterinario}">Veterinario</th>
+                        <th class="text-center" th:text="#{clin.comun.acciones}">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody class="small">
+                    <tr th:each="c : ${consultas}">
+                        <td class="ps-3 text-nowrap" th:text="${#temporals.format(c.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td>
+                            <div class="fw-semibold" th:text="${c.cita.mascota.nombre}"></div>
+                            <small class="text-secondary" th:text="${c.cita.mascota.propietario.nombre + ' ' + c.cita.mascota.propietario.apellidos}"></small>
+                        </td>
+                        <td th:text="${c.diagnostico}"></td>
+                        <td th:text="${c.tratamiento != null ? c.tratamiento : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td th:text="${c.veterinario != null ? c.veterinario : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <a th:href="@{/expedientes/mascota/{id}(id=${c.cita.mascota.id})}" class="btn btn-sm btn-outline-info" th:text="#{clin.consultas.verExpediente}">Expediente</a>
+                                <a th:href="@{/consultas/editar/{id}(id=${c.id})}" class="btn btn-sm btn-outline-primary" th:text="#{clin.comun.editar}">Editar</a>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(consultas)}">
+                        <td colspan="6" class="text-center text-secondary py-5" th:text="#{clin.consultas.vacio}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===================== FORMULARIO DE CONSULTA ===================== -->
+<main th:fragment="formulario" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
+    <div class="p-4" style="max-width: 900px;">
+
+        <h1 class="h2 fw-semibold text-success-emphasis mb-1"
+            th:text="${idConsulta != null} ? #{clin.consultas.editar} : #{clin.consultas.registrar}">Registrar consulta médica</h1>
+        <p class="text-secondary mb-4" th:if="${idConsulta == null}" th:text="#{clin.consultas.ayudaRegistrar}"></p>
+
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <form th:action="${idConsulta != null} ? @{/consultas/actualizar/{id}(id=${idConsulta})} : @{/consultas/guardar}"
+                      th:object="${consultaForm}" method="post">
+
+                    <!-- Cita: seleccionable al registrar, fija al editar -->
+                    <div class="mb-3" th:if="${idConsulta == null}">
+                        <label class="form-label fw-semibold" for="citaId"><span th:text="#{clin.consultas.cita}">Cita</span> *</label>
+                        <select id="citaId" class="form-select" th:field="*{citaId}">
+                            <option value="" th:text="#{clin.consultas.citaSeleccione}">Seleccione una cita</option>
+                            <option th:each="cita : ${citas}" th:value="${cita.id}"
+                                    th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy') + ' ' + cita.hora + ' · ' + cita.mascota.nombre + ' (' + cita.mascota.propietario.nombre + ' ' + cita.mascota.propietario.apellidos + ') · ' + cita.motivo}"></option>
+                        </select>
+                        <small class="text-danger" th:errors="*{citaId}"></small>
+                        <div class="form-text" th:if="${#lists.isEmpty(citas)}" th:text="#{clin.consultas.sinCitas}"></div>
+                    </div>
+
+                    <div class="mb-3" th:if="${idConsulta != null}">
+                        <input type="hidden" th:field="*{citaId}">
+                        <label class="form-label fw-semibold" th:text="#{clin.consultas.cita}">Cita</label>
+                        <p class="form-control-plaintext"
+                           th:text="${#temporals.format(consulta.cita.fecha, 'dd/MM/yyyy') + ' ' + consulta.cita.hora + ' · ' + consulta.cita.mascota.nombre + ' · ' + consulta.cita.motivo}"></p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="diagnostico"><span th:text="#{clin.consultas.diagnostico}">Diagnóstico</span> *</label>
+                        <textarea id="diagnostico" class="form-control" rows="4" maxlength="1000" th:field="*{diagnostico}"></textarea>
+                        <small class="text-danger" th:errors="*{diagnostico}"></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="tratamiento"><span th:text="#{clin.consultas.tratamiento}">Tratamiento</span> *</label>
+                        <textarea id="tratamiento" class="form-control" rows="4" maxlength="2000" th:field="*{tratamiento}"></textarea>
+                        <small class="text-danger" th:errors="*{tratamiento}"></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="observaciones" th:text="#{clin.comun.observaciones}">Observaciones</label>
+                        <textarea id="observaciones" class="form-control" rows="3" maxlength="2000" th:field="*{observaciones}"></textarea>
+                        <small class="text-danger" th:errors="*{observaciones}"></small>
+                    </div>
+
+                    <p class="text-secondary small" th:text="#{clin.comun.obligatorio}"></p>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success fw-semibold" th:text="#{clin.comun.guardar}">Guardar</button>
+                        <a th:href="@{/consultas}" class="btn btn-light border" th:text="#{clin.comun.cancelar}">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

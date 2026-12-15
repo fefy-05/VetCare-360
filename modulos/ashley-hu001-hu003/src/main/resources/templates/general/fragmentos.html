@@ -34,6 +34,7 @@
         <a class="nav-link text-body rounded" th:href="@{/propietarios}" sec:authorize="hasAnyRole('ADMIN','RECEPCIONISTA')" th:text="#{ui.22}">Propietarios</a>
         <a class="nav-link text-body rounded" th:href="@{/expedientes}" sec:authorize="hasAnyRole('ADMIN','VETERINARIO')" th:text="#{ui.25}">Expedientes</a>
         <a class="nav-link text-body rounded" th:href="@{/consultas}" sec:authorize="hasRole('VETERINARIO')" th:text="#{ui.26}">Consultas</a>
+        <a class="nav-link text-body rounded" th:href="@{/vacunas}" sec:authorize="hasRole('VETERINARIO')" th:text="#{clin.menu.vacunas}">Vacunas</a>
         <a class="nav-link text-body rounded" th:href="@{/cambiar-clave}" th:text="#{ui.11}">Cambiar contraseña</a>
     </nav>
 

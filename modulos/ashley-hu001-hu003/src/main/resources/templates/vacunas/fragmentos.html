@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Insignia de estado de la vacuna (se reutiliza en expedientes e historial del cliente) -->
+<span th:fragment="estado(est)" class="badge rounded-pill"
+      th:classappend="${est == 'VENCIDA' ? 'bg-danger-subtle text-danger-emphasis' : (est == 'PROXIMA' ? 'bg-warning-subtle text-warning-emphasis' : (est == 'VIGENTE' ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'))}"
+      th:text="${#messages.msg('clin.vac.estado.' + est)}">Estado</span>
+
+<!-- ===================== LISTADO DE VACUNAS ===================== -->
+<main th:fragment="listado" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
+    <div class="p-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-semibold text-success-emphasis mb-1" th:text="#{clin.vac.titulo}">Vacunas</h1>
+                <p class="text-secondary mb-0" th:text="#{clin.vac.subtitulo}"></p>
+            </div>
+            <a th:href="@{/vacunas/nueva}" class="btn btn-success fw-semibold" th:text="#{clin.vac.nueva}">+ Registrar vacuna</a>
+        </div>
+
+        <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <!-- Filtros -->
+        <form th:action="@{/vacunas}" method="get" class="card border rounded-4 shadow-sm p-3 mb-4">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" th:text="#{clin.comun.mascota}">Mascota</label>
+                    <select name="mascotaId" class="form-select">
+                        <option value="" th:text="#{clin.comun.todas}">Todas</option>
+                        <option th:each="m : ${mascotas}" th:value="${m.id}" th:selected="${m.id == mascotaId}"
+                                th:text="${m.nombre + ' (' + m.propietario.nombre + ' ' + m.propietario.apellidos + ')'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" th:text="#{clin.vac.estado}">Estado</label>
+                    <select name="estado" class="form-select">
+                        <option value="" th:text="#{clin.comun.todas}">Todas</option>
+                        <option th:each="e : ${ {'PENDIENTES','VENCIDA','PROXIMA','VIGENTE','COMPLETA'} }"
+                                th:value="${e}" th:selected="${e == estado}"
+                                th:text="${#messages.msg('clin.vac.estado.' + e)}"></option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold" th:text="#{clin.vac.textoFiltro}">Texto</label>
+                    <input type="text" name="texto" class="form-control" th:value="${texto}" th:placeholder="#{clin.comun.buscar}">
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-success flex-fill" th:text="#{clin.comun.filtrar}">Filtrar</button>
+                    <a th:href="@{/vacunas}" class="btn btn-light border" th:text="#{clin.comun.limpiar}">Limpiar</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="card border rounded-4 shadow-sm overflow-hidden">
+            <div class="d-flex justify-content-end border-bottom p-3">
+                <span class="badge bg-success-subtle text-success-emphasis rounded-pill"
+                      th:text="#{clin.comun.resultados(${#lists.size(vacunas)})}">0</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr class="text-uppercase text-secondary" style="font-size: .7rem;">
+                        <th class="ps-3" th:text="#{clin.vac.nombre}">Vacuna</th>
+                        <th th:text="#{clin.comun.mascota}">Mascota</th>
+                        <th th:text="#{clin.vac.aplicacion}">Aplicación</th>
+                        <th th:text="#{clin.vac.proxima}">Próxima dosis</th>
+                        <th th:text="#{clin.vac.estado}">Estado</th>
+                        <th th:text="#{clin.comun.veterinario}">Veterinario</th>
+                        <th class="text-center" th:text="#{clin.comun.acciones}">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody class="small">
+                    <tr th:each="v : ${vacunas}">
+                        <td class="ps-3">
+                            <div class="fw-semibold" th:text="${v.nombre}"></div>
+                            <small class="text-secondary" th:if="${v.lote != null}" th:text="#{clin.vac.lote} + ': ' + ${v.lote}"></small>
+                        </td>
+                        <td>
+                            <div th:text="${v.mascota.nombre}"></div>
+                            <small class="text-secondary" th:text="${v.mascota.propietario.nombre + ' ' + v.mascota.propietario.apellidos}"></small>
+                        </td>
+                        <td class="text-nowrap" th:text="${#temporals.format(v.fechaAplicacion, 'dd/MM/yyyy')}"></td>
+                        <td class="text-nowrap" th:text="${v.proximaDosis != null ? #temporals.format(v.proximaDosis, 'dd/MM/yyyy') : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td><span th:replace="~{vacunas/fragmentos :: estado(${v.estado})}"></span></td>
+                        <td th:text="${v.veterinario != null ? v.veterinario : #messages.msg('clin.comun.sinDato')}"></td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <a th:href="@{/expedientes/mascota/{id}(id=${v.mascota.id})}" class="btn btn-sm btn-outline-info" th:text="#{clin.consultas.verExpediente}">Expediente</a>
+                                <a th:href="@{/vacunas/editar/{id}(id=${v.id})}" class="btn btn-sm btn-outline-primary" th:text="#{clin.comun.editar}">Editar</a>
+                                <form th:action="@{/vacunas/eliminar/{id}(id=${v.id})}" method="post"
+                                      th:data-confirm="#{clin.comun.confirmarEliminar}"
+                                      onsubmit="return confirm(this.dataset.confirm);">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" th:text="#{clin.comun.eliminar}">Eliminar</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(vacunas)}">
+                        <td colspan="7" class="text-center text-secondary py-5" th:text="#{clin.vac.vacio}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===================== FORMULARIO DE VACUNA ===================== -->
+<main th:fragment="formulario" class="bg-body-tertiary min-vh-100" style="margin-left: 260px; padding-top: 56px;">
+    <div class="p-4" style="max-width: 900px;">
+
+        <h1 class="h2 fw-semibold text-success-emphasis mb-4"
+            th:text="${idVacuna != null} ? #{clin.vac.editar} : #{clin.vac.registrar}">Registrar vacuna</h1>
+
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <form th:action="${idVacuna != null} ? @{/vacunas/actualizar/{id}(id=${idVacuna})} : @{/vacunas/guardar}"
+                      th:object="${vacunaForm}" method="post">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="mascotaId"><span th:text="#{clin.comun.mascota}">Mascota</span> *</label>
+                        <select id="mascotaId" class="form-select" th:field="*{mascotaId}">
+                            <option value="" th:text="#{clin.comun.seleccione}">Seleccione</option>
+                            <option th:each="m : ${mascotas}" th:value="${m.id}"
+                                    th:text="${m.nombre + ' (' + m.propietario.nombre + ' ' + m.propietario.apellidos + ')'}"></option>
+                        </select>
+                        <small class="text-danger" th:errors="*{mascotaId}"></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="nombre"><span th:text="#{clin.vac.nombre}">Vacuna</span> *</label>
+                        <input id="nombre" type="text" class="form-control" maxlength="100" th:field="*{nombre}" th:placeholder="#{clin.vac.nombreAyuda}">
+                        <small class="text-danger" th:errors="*{nombre}"></small>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="fechaAplicacion"><span th:text="#{clin.vac.aplicacion}">Fecha de aplicación</span> *</label>
+                            <input id="fechaAplicacion" type="date" class="form-control" th:field="*{fechaAplicacion}">
+                            <small class="text-danger" th:errors="*{fechaAplicacion}"></small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="proximaDosis" th:text="#{clin.vac.proxima}">Próxima dosis</label>
+                            <input id="proximaDosis" type="date" class="form-control" th:field="*{proximaDosis}">
+                            <div class="form-text" th:text="#{clin.vac.proximaAyuda}"></div>
+                            <small class="text-danger" th:errors="*{proximaDosis}"></small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="lote" th:text="#{clin.vac.lote}">Lote</label>
+                        <input id="lote" type="text" class="form-control" maxlength="50" th:field="*{lote}">
+                        <small class="text-danger" th:errors="*{lote}"></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="observaciones" th:text="#{clin.comun.observaciones}">Observaciones</label>
+                        <textarea id="observaciones" class="form-control" rows="3" maxlength="500" th:field="*{observaciones}"></textarea>
+                        <small class="text-danger" th:errors="*{observaciones}"></small>
+                    </div>
+
+                    <p class="text-secondary small" th:text="#{clin.comun.obligatorio}"></p>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success fw-semibold" th:text="#{clin.comun.guardar}">Guardar</button>
+                        <a th:href="@{/vacunas}" class="btn btn-light border" th:text="#{clin.comun.cancelar}">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

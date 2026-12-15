@@ -6,13 +6,16 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class CitaForm {
 
     @NotNull(message = "La fecha de la cita es obligatoria.")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fecha;
 
     @NotNull(message = "La hora de la cita es obligatoria.")
+    @DateTimeFormat(pattern = "HH:mm")
     private LocalTime hora;
 
     @NotBlank(message = "El motivo de la cita es obligatorio.")
